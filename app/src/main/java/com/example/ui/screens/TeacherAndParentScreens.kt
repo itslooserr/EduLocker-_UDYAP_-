@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,25 +16,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -57,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -65,15 +74,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.example.R
-import com.example.ui.theme.CanvasCream
 import com.example.ui.theme.OdishaMagenta
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.TextDark
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.UdyapCrimson
+import com.example.ui.theme.UdyapPeachSoft
+import com.example.ui.theme.UdyapVerifiedOrange
 import com.example.ui.viewmodel.EduLockerViewModel
 import java.io.File
 
 // =========================================================================
-// SCREEN 40: Teacher / Faculty Profile (Exact Replica of 40.png)
+// SCREEN 40: Teacher Profile — Supports Unlocked (11.png) & Locked (12.png)
 // =========================================================================
 @Composable
 fun TeacherProfileScreen(
@@ -81,11 +93,21 @@ fun TeacherProfileScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler { onBack() }
+
     val context = LocalContext.current
     val customAssets by viewModel.customProfileAssets.collectAsState()
 
     var showPhotoDialog by remember { mutableStateOf(false) }
     var showBannerDialog by remember { mutableStateOf(false) }
+    // Toggle between Connected/Unlocked (11.png) and Locked (12.png) faculty view
+    var isInTouch by remember { mutableStateOf(true) }
+    var selectedTab by remember { mutableStateOf("About") }
+
+    val teacherName = if (isInTouch) "M. Satyanarayan Mendeli" else "Sushree Adyasha Mohanty"
+    val teacherSubject = if (isInTouch) "PGT Logic" else "PGT Physics"
+    val teacherUdyapId = if (isInTouch) "ODIST-KMDPLBM-MSN004" else "ODIST-KMDPLBM-SAB01"
+    val teacherUserId = if (isInTouch) "01009912" else "445629881"
 
     val teacherPhotoUri = customAssets["avatar_teacher"]
     val teacherBannerUri = customAssets["banner_teacher"]
@@ -111,18 +133,19 @@ fun TeacherProfileScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(CanvasCream)
+            .background(PureWhite)
+            .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // 1. TOP BLACKBOARD BANNER WITH PHYSICS / MATH FORMULAS (40.png)
+            // 1. TOP HERO BANNER + BACK BUTTON + OVERLAPPING CIRCULAR AVATAR (11.png & 12.png)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(206.dp)
             ) {
                 if (!teacherBannerUri.isNullOrEmpty() && File(teacherBannerUri).exists()) {
                     AsyncImage(
@@ -144,19 +167,58 @@ fun TeacherProfileScreen(
                     )
                 }
 
-                // Overlapping Circular Teacher Photo on bottom-left (40.png)
+                // Back Button top-left
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(top = 12.dp, start = 16.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(PureWhite.copy(alpha = 0.92f))
+                        .testTag("teacher_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                // Subtle Privacy View Switch pill top-right so user can preview both 11.png (Unlocked) & 12.png (Locked)
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 14.dp, end = 16.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { isInTouch = !isInTouch },
+                    shape = RoundedCornerShape(20.dp),
+                    color = PureWhite.copy(alpha = 0.92f)
+                ) {
+                    Text(
+                        text = if (isInTouch) "Switch Faculty" else "Unlock View",
+                        color = TextDark,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                // Overlapping Circular Teacher Photo on bottom-left
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 20.dp, bottom = 0.dp)
-                        .offset(y = 36.dp)
+                        .padding(start = 20.dp)
+                        .offset(y = 38.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(86.dp)
+                            .size(84.dp)
                             .clip(CircleShape)
                             .border(3.5.dp, PureWhite, CircleShape)
-                            .background(Color(0xFF1E293B))
+                            .background(UdyapPeachSoft)
                             .clickable { showPhotoDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -183,52 +245,42 @@ fun TeacherProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(44.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-            // 2. TEACHER INFO (Exact Typography & Layout from 40.png)
+            // 2. TEACHER IDENTITY DETAILS (11.png & 12.png)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
+                    .padding(horizontal = 20.dp)
             ) {
-                // Name & Verified Badge & Teacher Label
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Sushree Adyasha Mohanty",
+                        text = teacherName,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0F172A),
-                        fontSize = 21.sp
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark,
+                        fontSize = 20.sp
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF475569)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = "Verified",
-                            tint = PureWhite,
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.VerifiedUser,
+                        contentDescription = "Verified",
+                        tint = Color(0xFF4B4B4B),
+                        modifier = Modifier.size(17.dp)
+                    )
                     Text(
-                        text = "Teacher",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF64748B),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium
+                        text = "Verified",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                        fontSize = 12.sp
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
-                // School Name & Magenta AOR Badge
+                // School Name & Orange Verified AOR Badge
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -236,20 +288,19 @@ fun TeacherProfileScreen(
                     Text(
                         text = "Govt. Higher Secondary School",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF334155),
+                        color = Color(0xFF3F3F46),
                         fontSize = 13.5.sp
                     )
                     Box(
                         modifier = Modifier
                             .size(16.dp)
                             .clip(CircleShape)
-                            .background(OdishaMagenta),
+                            .background(UdyapVerifiedOrange),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Check,
-                            contentDescription = "Verified",
+                            contentDescription = "School Verified",
                             tint = PureWhite,
                             modifier = Modifier.size(10.dp)
                         )
@@ -257,64 +308,40 @@ fun TeacherProfileScreen(
                     Text(
                         text = "AOR 56",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF334155),
+                        color = TextMuted,
                         fontSize = 11.5.sp
                     )
                 }
 
-                // Location with Red Pin Icon
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    Text(text = "📍", fontSize = 12.sp)
-                    Text(
-                        text = "Phulbani, Kandhamal, Odisha",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF64748B),
-                        fontSize = 12.sp
-                    )
-                }
+                Spacer(modifier = Modifier.height(3.dp))
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = teacherSubject,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
+                    fontSize = 13.sp
+                )
 
-                // Identifiers (40.png)
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "UDYAP ID: ODIST-KMDPLBM-SABO1",
+                        text = "UDYAP ID: $teacherUdyapId",
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF475569),
+                        color = TextDark,
                         fontSize = 13.sp
                     )
                     Text(
-                        text = "User ID: 445629881",
+                        text = "User ID: $teacherUserId",
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF475569),
+                        color = TextDark,
                         fontSize = 13.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Designation Row with School Crest
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SchoolMiniCrest(size = 20.dp)
-                    Text(
-                        text = "PGT Physics | Govt. Higher Secondary School",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF475569),
-                        fontSize = 12.5.sp
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action Buttons Row: "Get in Touch" & Share Button (40.png)
+                // Action Row: Crimson "Get in Touch" + Soft Peach Share Button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -323,14 +350,20 @@ fun TeacherProfileScreen(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
+                            .testTag("teacher_get_in_touch_button")
                             .clickable {
-                                viewModel.activeChatContact.value = "Sushree Adyasha Mohanty"
-                                viewModel.navigateToPage(13)
+                                if (!isInTouch) {
+                                    isInTouch = true
+                                    Toast.makeText(context, "Connected with $teacherName!", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    viewModel.activeChatContact.value = teacherName
+                                    viewModel.navigateToPage(13)
+                                }
                             },
                         shape = RoundedCornerShape(12.dp),
-                        color = OdishaMagenta
+                        color = UdyapCrimson
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -344,61 +377,172 @@ fun TeacherProfileScreen(
 
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFFCE7F3))
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(UdyapPeachSoft)
                             .clickable {
-                                Toast.makeText(context, "Teacher profile link copied", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "$teacherName profile link copied", Toast.LENGTH_SHORT).show()
                             },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Share,
                             contentDescription = "Share",
-                            tint = Color(0xFF1E293B),
-                            modifier = Modifier.size(20.dp)
+                            tint = TextDark,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Socials Section (40.png)
-                Text(
-                    text = "Socials",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B),
-                    fontSize = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
+                // Clean Social Circles Row (11.png & 12.png — soft peach badges)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SocialCircleBadge("in")
                     SocialCircleBadge("🦉")
-                    SocialCircleBadge("un")
                 }
 
-                Spacer(modifier = Modifier.height(56.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-                // Lock graphic & exact prompt message (40.png)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    BigLockGraphic()
+                if (isInTouch) {
+                    // UNLOCKED STATE (11.png): Underline Tabs Galary | Portfolio | About
+                    val tabs = listOf("Galary", "Portfolio", "About")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        tabs.forEach { tab ->
+                            val isSelected = selectedTab == tab
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { selectedTab = tab },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = tab,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) TextDark else TextMuted,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(vertical = 10.dp)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.7f)
+                                        .height(2.5.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (isSelected) UdyapCrimson else Color.Transparent)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "Cant see any information until\nyoure in touch..",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF64748B),
-                        fontSize = 13.5.sp,
-                        textAlign = TextAlign.Center
-                    )
+
+                    when (selectedTab) {
+                        "About" -> {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFF2EFE9)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    TeacherAboutLine("Name : $teacherName")
+                                    TeacherAboutLine("Designation : $teacherSubject")
+                                    TeacherAboutLine("Institution : Govt. Higher Secondary School")
+                                    TeacherAboutLine("S/D. of : R. K. Mendeli")
+                                    TeacherAboutLine("D.O.B : 18 . 05 . 1984")
+                                    TeacherAboutLine("Blood Group : O +ve")
+                                    TeacherAboutLine("Address : Phulbani, Kandhamal, Odisha")
+                                    TeacherAboutLine("Pin Code : 762001")
+                                    TeacherAboutLine("Experience : 12+ Years Teaching")
+                                    TeacherAboutLine("eKYC Status : Verified")
+                                }
+                            }
+                        }
+
+                        "Galary" -> {
+                            val tiles = listOf(
+                                Color(0xFFFFF1F2) to "Logic Seminar",
+                                Color(0xFFFBCFE8) to "Class 12 Batch",
+                                Color(0xFFFFE4CC) to "Debate Panel",
+                                Color(0xFFFDE6D4) to "Board Prep",
+                                Color(0xFFFEF3C7) to "Faculty Meet",
+                                Color(0xFFE0F2FE) to "Study Notes"
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                tiles.chunked(3).forEach { row ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        row.forEach { (bg, label) ->
+                                            Surface(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .aspectRatio(0.95f),
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = bg
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                                                    contentAlignment = Alignment.BottomStart
+                                                ) {
+                                                    Text(label, fontSize = 10.5.sp, color = Color(0xFF52525B), fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        "Portfolio" -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TeacherPortfolioCard(
+                                    title = "Odisha State Best Educator Award",
+                                    subtitle = "Recognized by Higher Secondary Education Dept • 2024",
+                                    bg = Color(0xFFFFF1F2)
+                                )
+                                TeacherPortfolioCard(
+                                    title = "Author: Foundations of Deductive Logic",
+                                    subtitle = "CHSE Class 11 & 12 Reference Handbook",
+                                    bg = Color(0xFFE3FCEF)
+                                )
+                                TeacherPortfolioCard(
+                                    title = "District Olympiad Chief Mentor",
+                                    subtitle = "Mentored 120+ state scholarship & merit rankers",
+                                    bg = Color(0xFFFDE6D4)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // LOCKED STATE (12.png)
+                    Spacer(modifier = Modifier.height(36.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        BigLockGraphic()
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Cant see any information until\nyoure in touch..",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextMuted,
+                            fontSize = 13.5.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(84.dp))
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
 
@@ -425,7 +569,7 @@ fun TeacherProfileScreen(
         if (showBannerDialog) {
             AssetChooserDialog(
                 title = "Teacher Profile Banner",
-                subtitle = "Upload or change chalkboard banner from gallery",
+                subtitle = "Upload or change cover banner from gallery",
                 onUpload = {
                     showBannerDialog = false
                     bannerPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -442,8 +586,33 @@ fun TeacherProfileScreen(
     }
 }
 
+@Composable
+private fun TeacherAboutLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = Color(0xFF475569),
+        fontSize = 13.sp
+    )
+}
+
+@Composable
+private fun TeacherPortfolioCard(title: String, subtitle: String, bg: Color) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = bg
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, color = TextDark, fontSize = 14.sp)
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(subtitle, color = Color(0xFF52525B), fontSize = 12.5.sp)
+        }
+    }
+}
+
 // =========================================================================
-// SCREEN 41: Parent Profile (Exact Replica of 41.png)
+// SCREEN 41: Parent Profile (Refined Match of 13.png on Pure White)
 // =========================================================================
 @Composable
 fun ParentProfileScreen(
@@ -451,6 +620,8 @@ fun ParentProfileScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler { onBack() }
+
     val context = LocalContext.current
     val customAssets by viewModel.customProfileAssets.collectAsState()
 
@@ -481,18 +652,19 @@ fun ParentProfileScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(CanvasCream)
+            .background(PureWhite)
+            .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // 1. TOP SAND DUNES / TEXTURE BANNER (41.png)
+            // 1. TOP HERO BANNER + BACK BUTTON + OVERLAPPING AVATAR (13.png)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(206.dp)
             ) {
                 if (!parentBannerUri.isNullOrEmpty() && File(parentBannerUri).exists()) {
                     AsyncImage(
@@ -514,19 +686,38 @@ fun ParentProfileScreen(
                     )
                 }
 
-                // Overlapping Circular Parent Photo on bottom-left (41.png)
+                // Back Button top-left
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(top = 12.dp, start = 16.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(PureWhite.copy(alpha = 0.92f))
+                        .testTag("parent_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                // Overlapping Circular Parent Photo on bottom-left
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 20.dp, bottom = 0.dp)
-                        .offset(y = 36.dp)
+                        .padding(start = 20.dp)
+                        .offset(y = 38.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(86.dp)
+                            .size(84.dp)
                             .clip(CircleShape)
                             .border(3.5.dp, PureWhite, CircleShape)
-                            .background(Color(0xFF6D4C41))
+                            .background(UdyapPeachSoft)
                             .clickable { showPhotoDialog = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -553,15 +744,14 @@ fun ParentProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(44.dp))
+            Spacer(modifier = Modifier.height(48.dp))
 
-            // 2. PARENT INFO (Exact Typography & Layout from 41.png)
+            // 2. PARENT IDENTITY DETAILS (13.png)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
+                    .padding(horizontal = 20.dp)
             ) {
-                // Name & Verified Badge & Parent Label
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -569,112 +759,59 @@ fun ParentProfileScreen(
                     Text(
                         text = "Sachidananda Nayak",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0F172A),
-                        fontSize = 21.sp
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark,
+                        fontSize = 20.sp
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF475569)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = "Verified",
-                            tint = PureWhite,
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.VerifiedUser,
+                        contentDescription = "Verified",
+                        tint = Color(0xFF4B4B4B),
+                        modifier = Modifier.size(17.dp)
+                    )
                     Text(
-                        text = "Parent",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF64748B),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium
+                        text = "Verified",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted,
+                        fontSize = 12.sp
                     )
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Work & Profession Rows (41.png)
                 Text(
                     text = "Kasidevi Treding Co. | Accountant",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF475569),
+                    color = Color(0xFF52525B),
                     fontSize = 13.5.sp
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "UltraTech | Sales",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF475569),
-                        fontSize = 13.5.sp
-                    )
-                    Text(
-                        text = "more..",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF94A3B8),
-                        fontSize = 13.sp
-                    )
-                }
+                Text(
+                    text = "Ex- UltraTech | Sales manager",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextMuted,
+                    fontSize = 13.5.sp
+                )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // UDYAP ID & User ID (41.png)
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "UDYAP ID: PARENT-ACLN-SHNO24",
+                        text = "UDYAP ID: ODIST-KMDPLBM-SCHNO21",
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF475569),
+                        color = TextDark,
                         fontSize = 13.sp
                     )
                     Text(
-                        text = "User ID: 488632159",
+                        text = "User ID: 66756664",
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF475569),
+                        color = TextDark,
                         fontSize = 13.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Linked Student (Laxmikant Nayak +1 More - 41.png)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF1E293B)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("LN", color = PureWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = "Laxmikant Nayak",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF334155),
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = "+1 More",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF64748B),
-                        fontSize = 12.sp
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action Buttons Row: "Contact" & Share Button (41.png)
+                // Action Row: Crimson "Get in Touch" + Soft Peach Share (13.png)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -683,18 +820,19 @@ fun ParentProfileScreen(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .height(42.dp)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
+                            .testTag("parent_get_in_touch_button")
                             .clickable {
                                 viewModel.activeChatContact.value = "Sachidananda Nayak"
                                 viewModel.navigateToPage(13)
                             },
                         shape = RoundedCornerShape(12.dp),
-                        color = OdishaMagenta
+                        color = UdyapCrimson
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "Contact",
+                                text = "Get in Touch",
                                 color = PureWhite,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
@@ -704,9 +842,9 @@ fun ParentProfileScreen(
 
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFFCE7F3))
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(UdyapPeachSoft)
                             .clickable {
                                 Toast.makeText(context, "Parent profile link copied", Toast.LENGTH_SHORT).show()
                             },
@@ -715,32 +853,22 @@ fun ParentProfileScreen(
                         Icon(
                             imageVector = Icons.Filled.Share,
                             contentDescription = "Share",
-                            tint = Color(0xFF1E293B),
-                            modifier = Modifier.size(20.dp)
+                            tint = TextDark,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // Socials Section (41.png has "in")
-                Text(
-                    text = "Socials",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B),
-                    fontSize = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
+                // Single soft peach "in" social circle (13.png)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SocialCircleBadge("in")
                 }
 
-                Spacer(modifier = Modifier.height(56.dp))
+                Spacer(modifier = Modifier.height(54.dp))
 
-                // Lock graphic & exact prompt message (41.png)
+                // Centered Lock Graphic + Prompt (13.png)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -750,13 +878,13 @@ fun ParentProfileScreen(
                     Text(
                         text = "Cant see any information until\nyoure in touch..",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF64748B),
+                        color = TextMuted,
                         fontSize = 13.5.sp,
                         textAlign = TextAlign.Center
                     )
                 }
 
-                Spacer(modifier = Modifier.height(84.dp))
+                Spacer(modifier = Modifier.height(48.dp))
             }
         }
 
@@ -783,7 +911,7 @@ fun ParentProfileScreen(
         if (showBannerDialog) {
             AssetChooserDialog(
                 title = "Parent Profile Banner",
-                subtitle = "Upload or change sand dune banner from gallery",
+                subtitle = "Upload or change cover banner from gallery",
                 onUpload = {
                     showBannerDialog = false
                     bannerPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -801,7 +929,7 @@ fun ParentProfileScreen(
 }
 
 // -----------------------------------------------------------
-// CANVASES & DRAWABLES FOR TEACHER AND PARENT PROFILES
+// SHARED CANVASES & BADGES FOR TEACHER AND PARENT PROFILES
 // -----------------------------------------------------------
 
 @Composable
@@ -809,15 +937,9 @@ fun BlackboardCanvas(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
-        // Dark slate blackboard
         drawRect(color = Color(0xFF1E293B))
-
-        // Chalkboard formulas in subtle white chalk
         val chalkColor = Color.White.copy(alpha = 0.50f)
         val chalkStroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-
-        // Geometry arcs & coordinate grid lines
         drawArc(
             color = chalkColor.copy(alpha = 0.3f),
             startAngle = 0f,
@@ -834,28 +956,6 @@ fun BlackboardCanvas(modifier: Modifier = Modifier) {
             strokeWidth = 1.2.dp.toPx()
         )
     }
-
-    // Text formulas overlay
-    Box(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Text(
-            text = "sin 300° = -\u221A3/2\nsin(3·90°+30°)\ncos 30° = \u221A3/2\nsin(x+y)",
-            color = Color.White.copy(alpha = 0.65f),
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
-            lineHeight = 18.sp,
-            modifier = Modifier.align(Alignment.TopStart)
-        )
-        Text(
-            text = "P_N / \u03C0·r²\n\u03B1 / 360°\nt = 2·\u03C0·\u221A(l/g)",
-            color = Color.White.copy(alpha = 0.65f),
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
-            lineHeight = 18.sp,
-            modifier = Modifier.align(Alignment.TopEnd)
-        )
-    }
 }
 
 @Composable
@@ -863,19 +963,11 @@ fun SandDunesBannerCanvas(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
-        val sandBrush = Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF5D4037),
-                Color(0xFF795548),
-                Color(0xFF8D6E63),
-                Color(0xFFA1887F),
-                Color(0xFFD7CCC8)
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF5D4037), Color(0xFF8D6E63), Color(0xFFD7CCC8))
             )
         )
-        drawRect(brush = sandBrush)
-
-        // Diagonal light & shade dunes
         val dunePath = Path().apply {
             moveTo(0f, h * 0.2f)
             cubicTo(w * 0.4f, h * 0.5f, w * 0.7f, h * 0.1f, w, h * 0.35f)
@@ -883,15 +975,7 @@ fun SandDunesBannerCanvas(modifier: Modifier = Modifier) {
             lineTo(0f, h)
             close()
         }
-        drawPath(
-            path = dunePath,
-            brush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFF4E342E).copy(alpha = 0.45f),
-                    Color(0xFFBCAAA4).copy(alpha = 0.25f)
-                )
-            )
-        )
+        drawPath(path = dunePath, color = Color(0xFF4E342E).copy(alpha = 0.35f))
     }
 }
 
@@ -900,26 +984,9 @@ fun TeacherAvatarCanvas(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
-        // Dark background with soft warm glow
         drawRect(color = Color(0xFF1E293B))
-        drawCircle(
-            color = Color(0xFF38BDF8).copy(alpha = 0.35f),
-            radius = w * 0.42f,
-            center = Offset(w * 0.5f, h * 0.45f)
-        )
-
-        // Head & hair
         drawCircle(color = Color(0xFF0F172A), radius = w * 0.28f, center = Offset(w * 0.5f, h * 0.38f))
         drawCircle(color = Color(0xFFF1F5F9), radius = w * 0.22f, center = Offset(w * 0.5f, h * 0.42f))
-
-        // Professional saree/shawl drape
-        val drape = Path().apply {
-            moveTo(w * 0.15f, h)
-            cubicTo(w * 0.25f, h * 0.65f, w * 0.75f, h * 0.65f, w * 0.85f, h)
-            close()
-        }
-        drawPath(drape, color = Color(0xFF0284C7))
     }
 }
 
@@ -928,21 +995,9 @@ fun ParentAvatarCanvas(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-
         drawRect(color = Color(0xFF3E2723))
-        drawCircle(color = Color(0xFFFFCCBC).copy(alpha = 0.4f), radius = w * 0.40f, center = Offset(w * 0.5f, h * 0.45f))
-
-        // Head & glasses outline
         drawCircle(color = Color(0xFF212121), radius = w * 0.26f, center = Offset(w * 0.5f, h * 0.38f))
         drawCircle(color = Color(0xFFFFCCBC), radius = w * 0.22f, center = Offset(w * 0.5f, h * 0.42f))
-
-        // Red polo/shirt
-        val shirt = Path().apply {
-            moveTo(w * 0.15f, h)
-            cubicTo(w * 0.25f, h * 0.68f, w * 0.75f, h * 0.68f, w * 0.85f, h)
-            close()
-        }
-        drawPath(shirt, color = Color(0xFFF21147))
     }
 }
 
@@ -952,7 +1007,7 @@ fun SchoolMiniCrest(size: androidx.compose.ui.unit.Dp) {
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-            .background(Color(0xFFFCE7F3))
+            .background(UdyapPeachSoft)
             .border(1.dp, OdishaMagenta, CircleShape),
         contentAlignment = Alignment.Center
     ) {
@@ -966,14 +1021,14 @@ fun SocialCircleBadge(label: String) {
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
-            .background(Color(0xFFFCE7F3)),
+            .background(UdyapPeachSoft),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 14.5.sp,
-            color = Color(0xFF1E293B)
+            color = TextDark
         )
     }
 }
@@ -985,7 +1040,6 @@ fun BigLockGraphic() {
         val w = size.width
         val h = size.height
 
-        // Shackle
         drawArc(
             color = darkColor,
             startAngle = 180f,
@@ -995,16 +1049,12 @@ fun BigLockGraphic() {
             size = Size(w * 0.48f, h * 0.48f),
             style = Stroke(width = 4.5.dp.toPx())
         )
-
-        // Lock Body
         drawRoundRect(
             color = darkColor,
             topLeft = Offset(w * 0.16f, h * 0.40f),
             size = Size(w * 0.68f, h * 0.52f),
             cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
         )
-
-        // Keyhole
         drawCircle(
             color = PureWhite,
             radius = 3.8.dp.toPx(),
@@ -1044,13 +1094,13 @@ private fun AssetChooserDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextDark, fontSize = 17.sp)
-                Text(subtitle, fontSize = 11.5.sp, color = Color(0xFF64748B), modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+                Text(subtitle, fontSize = 11.5.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
 
                 Button(
                     onClick = onUpload,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = OdishaMagenta)
+                    colors = ButtonDefaults.buttonColors(containerColor = UdyapCrimson)
                 ) {
                     Icon(Icons.Filled.PhotoLibrary, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1064,9 +1114,9 @@ private fun AssetChooserDialog(
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, tint = Color(0xFFF21147), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Delete, contentDescription = null, tint = UdyapCrimson, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Remove Custom Image", color = Color(0xFFF21147), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Remove Custom Image", color = UdyapCrimson, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
 

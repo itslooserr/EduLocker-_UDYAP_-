@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -148,6 +149,8 @@ import com.example.ui.theme.UdyapProfileBorder
 import com.example.ui.theme.UdyapProfileCardBg
 import com.example.ui.theme.UdyapProfileOrange
 import com.example.ui.theme.UdyapVerifiedOrange
+import com.example.ui.components.PostPhotoViewerData
+import com.example.ui.components.PostPhotoViewerModal
 import com.example.ui.viewmodel.EduLockerViewModel
 import com.example.util.NotificationHelper
 import java.io.File
@@ -188,7 +191,94 @@ fun ProfileHubScreen(
         }
     }
 
-    var showPortfolioBar by remember { mutableStateOf(false) }
+    val customPostImages by viewModel.customPostImages.collectAsState()
+    var showPortfolioBar by remember { mutableStateOf(true) }
+    var activeStudentPost by remember { mutableStateOf<PostPhotoViewerData?>(null) }
+
+    val warmCardBg = Color(0xFFF2EFE9)
+    val studentShowcaseTiles = remember(profile?.fullName) {
+        val studentName = profile?.fullName ?: "Laxmikant Nayak"
+        listOf(
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_1",
+                    title = "Science Exhibition Model",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "2 days ago",
+                    description = "Smart Solar Irrigation prototype presented at Kandhamal District Science Fair.",
+                    defaultGradient = listOf(Color(0xFFFFF1F2), Color(0xFFFFE4E6))
+                ),
+                Color(0xFFFFF1F2),
+                "Science Model"
+            ),
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_2",
+                    title = "State Olympiad Medal",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "1 week ago",
+                    description = "Secured Top 10 Rank in Odisha State Mathematics & Logic Olympiad.",
+                    defaultGradient = listOf(Color(0xFFFBCFE8), Color(0xFFFCE7F3))
+                ),
+                Color(0xFFFBCFE8),
+                "Olympiad Rank"
+            ),
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_3",
+                    title = "Android App Prototype",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "2 weeks ago",
+                    description = "Built Kotlin & Jetpack Compose revision planner during UDYAP Dev Program.",
+                    defaultGradient = listOf(Color(0xFFFFE4CC), Color(0xFFFFEDD5))
+                ),
+                Color(0xFFFFE4CC),
+                "Dev Project"
+            ),
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_4",
+                    title = "Physics Lab Notes",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "3 weeks ago",
+                    description = "Optics & Electrostatics handwritten formula sheets for CHSE Class 12th.",
+                    defaultGradient = listOf(Color(0xFFFDE6D4), Color(0xFFFFF7ED))
+                ),
+                Color(0xFFFDE6D4),
+                "Lab Notes"
+            ),
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_5",
+                    title = "NCC Youth Camp",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "1 month ago",
+                    description = "Annual NCC leadership & discipline camp certificate ceremony at Phulbani.",
+                    defaultGradient = listOf(Color(0xFFFEF3C7), Color(0xFFFEF9C3))
+                ),
+                Color(0xFFFEF3C7),
+                "NCC Camp"
+            ),
+            Triple(
+                PostPhotoViewerData(
+                    id = "student_post_6",
+                    title = "Coding Club Workshop",
+                    author = studentName,
+                    authorHandle = "@laxmikant14",
+                    timestamp = "1 month ago",
+                    description = "Peer-to-peer problem solving workshop with Class 12 Science students.",
+                    defaultGradient = listOf(Color(0xFFFCE7F3), Color(0xFFFDF2F8))
+                ),
+                Color(0xFFFCE7F3),
+                "Coding Club"
+            )
+        )
+    }
 
     Box(
         modifier = modifier
@@ -200,11 +290,11 @@ fun ProfileHubScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // 1. FULL-BLEED TOP HERO PHOTO BANNER + TOP-RIGHT SETTINGS BUTTON (Exact from 14_ecac9dff.png)
+            // 1. FULL-BLEED TOP HERO PHOTO BANNER + TOP-RIGHT SETTINGS BUTTON (9.png)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(255.dp)
+                    .height(248.dp)
             ) {
                 val heroUri = profile?.photoUri?.takeIf { File(it).exists() }
                     ?: profile?.bannerUri?.takeIf { File(it).exists() }
@@ -250,147 +340,170 @@ fun ProfileHubScreen(
                 }
             }
 
-            // 2. OVERLAPPING GOLD-BORDERED IDENTITY CARDS (Exact from 14_ecac9dff.png)
+            // 2. OVERLAPPING BORDERLESS WARM BEIGE IDENTITY CARDS (9.png)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-26).dp)
+                    .offset(y = (-24).dp)
                     .padding(horizontal = 18.dp)
             ) {
-                // Card 1: Name + Verified Shield + School + Location
+                // Card 1: Name + Verified + Top-Right Edit Pencil + School + Location
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = UdyapProfileCardBg,
-                    border = BorderStroke(1.2.dp, UdyapProfileBorder)
+                    color = warmCardBg
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 32.dp)
                         ) {
-                            Text(
-                                text = profile?.fullName ?: "Laxmikant Nayak",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = TextDark,
-                                fontSize = 20.sp
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.VerifiedUser,
-                                contentDescription = "Verified",
-                                tint = Color(0xFF4B4B4B),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Verified",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMuted,
-                                fontSize = 12.5.sp
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = profile?.schoolName ?: "Govt. Higher Secondary School",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Normal,
-                                color = Color(0xFF424242),
-                                fontSize = 13.5.sp
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(UdyapVerifiedOrange),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                Text(
+                                    text = profile?.fullName ?: "Laxmikant Nayak",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark,
+                                    fontSize = 20.sp
+                                )
                                 Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = "School Verified",
-                                    tint = PureWhite,
-                                    modifier = Modifier.size(10.dp)
+                                    imageVector = Icons.Filled.VerifiedUser,
+                                    contentDescription = "Verified",
+                                    tint = Color(0xFF4B4B4B),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Verified",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted,
+                                    fontSize = 12.sp
                                 )
                             }
-                            Text(
-                                text = profile?.schoolAor ?: "AOR 56",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextMuted,
-                                fontSize = 11.5.sp
-                            )
+
+                            Spacer(modifier = Modifier.height(7.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = profile?.schoolName ?: "Govt. Higher Secondary School",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Normal,
+                                    color = Color(0xFF3F3F46),
+                                    fontSize = 13.5.sp
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(UdyapVerifiedOrange),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = "School Verified",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                }
+                                Text(
+                                    text = profile?.schoolAor ?: "AOR 56",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(3.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.LocationOn,
+                                    contentDescription = null,
+                                    tint = UdyapCrimson,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = profile?.schoolLocation ?: "Phulbani, Kandhamal, Odisha",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted,
+                                    fontSize = 12.sp
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.height(3.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        // Clean top-right Edit pencil icon (9.png)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .testTag("profile_edit_icon")
+                                .clickable { showPhotoChooserDialog = true },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.LocationOn,
-                                contentDescription = null,
-                                tint = UdyapCrimson,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = profile?.schoolLocation ?: "Phulbani, Kandhamal, Odisha",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMuted,
-                                fontSize = 12.sp
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = TextDark,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Card 2: UDYAP ID + User ID + Region + Personal Details (Exact from 14_ecac9dff.png)
+                // Card 2: Dark Bold UDYAP ID / User ID / Region + Personal Details (9.png)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .testTag("profile_id_card_surface")
                         .clickable { onNavigateToIdCard() },
                     shape = RoundedCornerShape(16.dp),
-                    color = UdyapProfileCardBg,
-                    border = BorderStroke(1.2.dp, UdyapProfileBorder)
+                    color = warmCardBg
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                text = "UDYAP ID: ${profile?.eduLockerId ?: "ODIST-KMD-PLBM-LN001"}",
-                                fontWeight = FontWeight.Medium,
-                                color = UdyapProfileOrange,
+                                text = "UDYAP ID: ${profile?.eduLockerId ?: "ODIST-KMDPLBM-LN001"}",
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark,
                                 fontSize = 14.sp
                             )
                             Text(
                                 text = "User ID: ${profile?.userId ?: "01009864"}",
-                                fontWeight = FontWeight.Medium,
-                                color = UdyapProfileOrange,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark,
                                 fontSize = 14.sp
                             )
                             Text(
                                 text = "Region: ${profile?.region ?: "Kandhamal, Odisha, India"}",
-                                fontWeight = FontWeight.Medium,
-                                color = UdyapProfileOrange,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark,
                                 fontSize = 14.sp
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.5.dp)) {
                             DetailTextRow("S/D. of : ${profile?.parentName ?: "Sachidananda Nayak"}")
                             DetailTextRow("D.O.B : 14 . 08 . 2008")
                             DetailTextRow("Blood Group : ${profile?.bloodGroup ?: "B +ve"}")
@@ -402,9 +515,9 @@ fun ProfileHubScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // 3. SOCIALS & PORTFOLIO MENU ICON ROW (Exact from 14_ecac9dff.png)
+                // 3. CLEAN SOCIALS & PORTFOLIO FILTER ICON ROW (9.png — NO '+' button)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -422,14 +535,13 @@ fun ProfileHubScreen(
                     SocialCircleBadgeContainer(onClick = { Toast.makeText(context, "Unstop: laxmikant1418", Toast.LENGTH_SHORT).show() }) {
                         Text("un", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TextDark)
                     }
-                    SocialCircleBadgeContainer(onClick = { Toast.makeText(context, "Link new social profile", Toast.LENGTH_SHORT).show() }) {
-                        Icon(Icons.Filled.Add, contentDescription = "Add social", tint = TextDark, modifier = Modifier.size(20.dp))
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.weight(1f))
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(RoundedCornerShape(10.dp))
+                            .background(if (showPortfolioBar) UdyapPeachSoft else Color.Transparent)
+                            .testTag("profile_portfolio_toggle")
                             .clickable { showPortfolioBar = !showPortfolioBar },
                         contentAlignment = Alignment.Center
                     ) {
@@ -437,55 +549,93 @@ fun ProfileHubScreen(
                     }
                 }
 
+                // Expandable Minimal Portfolio & Quick Actions Bar (Achievements, Experience, Education, Certificates, Share, Drafts)
+                AnimatedVisibility(visible = showPortfolioBar) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PortfolioPillChip("Achievements") { activeModal = "Achivements" }
+                        PortfolioPillChip("Experience") { activeModal = "Exprience" }
+                        PortfolioPillChip("Education") { activeModal = "Education" }
+                        PortfolioPillChip("Certificates") { activeModal = "Cirtificates" }
+                        PortfolioPillChip("ID Card") { onNavigateToIdCard() }
+                        PortfolioPillChip("Share") { activeModal = "Share" }
+                        PortfolioPillChip("Drafts") { activeModal = "Drafts" }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 1.dp)
+
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Clean Minimal Portfolio Quick Access Chips (Achievements, ID Card, Experience, Education, Certificates)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PortfolioPillChip("Achievements") { activeModal = "Achivements" }
-                    PortfolioPillChip("ID Card") { onNavigateToIdCard() }
-                    PortfolioPillChip("Experience") { activeModal = "Exprience" }
-                    PortfolioPillChip("Education") { activeModal = "Education" }
-                    PortfolioPillChip("Certificates") { activeModal = "Cirtificates" }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 4. BOTTOM ACTION ROW: Edit profile | Share ....... Drafts
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ActionPillButton(
-                            text = "Edit profile",
-                            modifier = Modifier.width(106.dp)
+                // 4. 3-COLUMN PASTEL SHOWCASE GALLERY GRID (9.png)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    studentShowcaseTiles.chunked(3).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            showPhotoChooserDialog = true
-                        }
-                        ActionPillButton(
-                            text = "Share",
-                            modifier = Modifier.width(74.dp)
-                        ) {
-                            activeModal = "Share"
+                            rowItems.forEach { (postData, pastelBg, shortLabel) ->
+                                val uploadedUri = customPostImages[postData.id]
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(0.95f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { activeStudentPost = postData },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = pastelBg
+                                ) {
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        if (!uploadedUri.isNullOrEmpty() && File(uploadedUri).exists()) {
+                                            AsyncImage(
+                                                model = File(uploadedUri),
+                                                contentDescription = postData.title,
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(10.dp),
+                                                contentAlignment = Alignment.BottomStart
+                                            ) {
+                                                Text(
+                                                    text = shortLabel,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFF52525B),
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 10.5.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-
-                    ActionPillButton(
-                        text = "Drafts",
-                        modifier = Modifier.width(106.dp)
-                    ) {
-                        activeModal = "Drafts"
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(18.dp))
             }
+        }
+
+        // Student showcase post viewer (enlarge + upload custom photo)
+        activeStudentPost?.let { post ->
+            PostPhotoViewerModal(
+                viewModel = viewModel,
+                data = post,
+                onDismiss = { activeStudentPost = null }
+            )
         }
 
         // Photo Chooser Modal Dialog (Permanent storage in Room & filesDir)

@@ -97,11 +97,11 @@ fun EduLockerApp(
                             }
                         })
 
-                        // Onboarding Sequence (Screens 2 to 7)
-                        in 2..7 -> OnboardingScreen(
+                        // Streamlined 2-Slide Intro Sequence (Screens 2 & 3)
+                        in 2..3 -> OnboardingScreen(
                             pageIndex = page,
                             onNext = {
-                                if (page < 7) {
+                                if (page < 3) {
                                     viewModel.navigateToPage(page + 1)
                                 } else {
                                     viewModel.navigateToPage(8)
